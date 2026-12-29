@@ -86,9 +86,9 @@ main() {
   run_vp run check apps/web >"$log" 2>&1 &
   check=$!
   local tests=0
-  (cd apps/web && run_vp test run src/components/sidebar src/components/CommandPalette) || tests=$?
+  (cd apps/web && run_vp test run src/components/crews src/components/Sidebar src/components/sidebar src/components/CommandPalette) || tests=$?
   wait "$check" || { cat "$log"; die "format, lint or type errors on $tag."; }
-  [ "$tests" = 0 ] || die "sidebar or command palette tests fail on $tag."
+  [ "$tests" = 0 ] || die "crews, sidebar or command palette tests fail on $tag."
 
   say "Pushing $BRANCH to the fork"
   git push --force-with-lease origin "$BRANCH" || die "the push to the fork was refused."

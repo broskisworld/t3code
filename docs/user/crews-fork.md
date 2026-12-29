@@ -1,6 +1,28 @@
 # Crews fork
 
-An unofficial personal fork of T3 Code, not affiliated with or endorsed by T3 Tools, Inc. It adds one page, **Crews**, which shows a dashboard served on the same machine at `http://127.0.0.1:4717/`. Open it from the sidebar's bottom buttons or the command palette. The dashboard's design lives in the served page, so changing it needs no rebuild here.
+An unofficial personal fork of T3 Code, not affiliated with or endorsed by T3 Tools, Inc. It adds one page, **Agent Config**, opened from the sidebar's bottom buttons or the command palette. Its **Dashboard** tab shows a page served on the same machine at `http://127.0.0.1:4717/`, whose design lives there, so changing it needs no rebuild here. Its **Usage** tab is the app's own usage view. The sidebar's Pull requests, Issues and Usage buttons are gone; the command palette still opens all three.
+
+## Messages from the dashboard
+
+The dashboard can post two messages to its parent window. Anything from another origin, or malformed, is ignored.
+
+```js
+// The standing role threads. A role thread is titled exactly "<project name> <role>".
+parent.postMessage(
+  {
+    source: "crews-dashboard",
+    type: "roster",
+    projects: [{ name: "Acme", roles: ["steer", "lead"], steer: "steer" }],
+  },
+  "*",
+);
+// Opens the thread titled "Acme lead".
+parent.postMessage({ source: "crews-dashboard", type: "open", project: "Acme", role: "lead" }, "*");
+```
+
+The last roster is kept on this device. Its threads show in the sidebar as one short line with the role name and status icon, and in full while open. The steer role, `steer` unless named, has an asterisk. An empty `projects` list turns this off.
+
+## Use it
 
 To use it, choose **View → Use Custom Frontend…** in the desktop app and pick this checkout's `apps/web/dist`. **View → Restore Bundled Frontend** goes back. See [custom frontends](./custom-frontends.md).
 
@@ -14,8 +36,9 @@ This rebases `jbosley/crews` onto the release tag of the installed app, builds, 
 
 **If you're an agent finishing a stopped run**, fix what the message names, commit (or `git rebase --continue`), and run the script again with the same tag. It continues from the rebased branch.
 
-- The fork's changes to upstream files are small: a button in `SidebarChrome.tsx`, a path in `mainAppLocation.ts` and an entry in `CommandPalette.tsx`. They sit away from the ends of the lists, where upstream adds its own. Everything else is in `components/crews/` and `routes/_chat.crews.tsx`.
+- The fork's changes to upstream files are small: `SidebarChrome.tsx` (button and hidden entries), `SidebarThreadRow.tsx` (one early return for role threads and the steer mark), `mainAppLocation.ts`, `CommandPalette.tsx` and one import in `UsagePage.tsx`. They sit away from the ends of lists, where upstream adds its own. Everything else is in `components/crews/` and `routes/_chat.crews.tsx`.
+- `crewsRoleRow` repeats the wrapper elements of the full row in `SidebarThreadRow.tsx`. If upstream adds a handler or attribute to that row, add it to the early return too.
 - `routeTree.gen.ts` is generated. The script keeps upstream's copy in the rebase, then commits the one the build writes.
-- From v0.1.18, `SidebarUpdatePill.browser.test.tsx` counts the buttons at the bottom of the sidebar. Raise both counts by one for the Crews button. It still fits at the narrowest width.
+- From v0.1.18, `SidebarUpdatePill.browser.test.tsx` counts the buttons at the bottom of the sidebar. This fork removes three and adds one, so lower both counts by two (6 to 4, and 7 to 5).
 - The page is English only, so the translation catalogs stay the same as upstream's.
 - Never push to `upstream`, and keep private names and data out of this public repository.

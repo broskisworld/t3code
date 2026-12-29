@@ -6,16 +6,23 @@ import { isElectron } from "~/env";
 
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { Button } from "../ui/button";
+import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { SidebarInset } from "../ui/sidebar";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { UsagePage } from "../usage/UsagePage";
 import { CREWS_LABEL, CREWS_START_COMMAND, CREWS_URL } from "./crews";
+import { InlineAppModalContext } from "./CrewsUsageModal";
+import { useCrewsMessages } from "./useCrewsMessages";
 
 const PROBE_TIMEOUT_MS = 5_000;
 
 /** Embeds the local crews dashboard. Its design lives in the served page, not here. */
 export function CrewsPage() {
   const [loadCount, setLoadCount] = useState(0);
+  const [showUsage, setShowUsage] = useState(false);
+  const [showDashboard] = useState(() => () => setShowUsage(false));
+  useCrewsMessages();
 
   return (
     <SidebarInset
@@ -24,21 +31,42 @@ export function CrewsPage() {
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
         <WorkspacePageHeader electron={isElectron} className="border-b">
-          <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{CREWS_LABEL}</h1>
-          <Button size="sm" variant="ghost" onClick={() => setLoadCount((count) => count + 1)}>
-            <RefreshIcon />
-            Reload
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            render={<a href={CREWS_URL} target="_blank" rel="noopener noreferrer" />}
+          <h1 className="min-w-0 truncate text-sm font-medium">{CREWS_LABEL}</h1>
+          <ToggleGroup
+            aria-label="Agent Config view"
+            className="me-auto"
+            value={[showUsage ? "usage" : "dashboard"]}
+            onValueChange={(next) => next[0] && setShowUsage(next[0] === "usage")}
           >
-            <ExternalLinkIcon />
-            Open in browser
-          </Button>
+            <Toggle value="dashboard">Dashboard</Toggle>
+            <Toggle value="usage">Usage</Toggle>
+          </ToggleGroup>
+          {showUsage ? null : (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => setLoadCount((count) => count + 1)}>
+                <RefreshIcon />
+                Reload
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                render={<a href={CREWS_URL} target="_blank" rel="noopener noreferrer" />}
+              >
+                <ExternalLinkIcon />
+                Open in browser
+              </Button>
+            </>
+          )}
         </WorkspacePageHeader>
-        <CrewsDashboard key={loadCount} />
+        {/* Hidden rather than unmounted, so coming back does not load the dashboard again. */}
+        <div className={showUsage ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
+          <CrewsDashboard key={loadCount} />
+        </div>
+        {showUsage ? (
+          <InlineAppModalContext value={showDashboard}>
+            <UsagePage />
+          </InlineAppModalContext>
+        ) : null}
       </div>
     </SidebarInset>
   );

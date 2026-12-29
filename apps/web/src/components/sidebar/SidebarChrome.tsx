@@ -18,6 +18,7 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { T3Wordmark } from "../T3Wordmark";
+import { CREWS_HIDDEN_ENTRIES } from "../crews/crews";
 import { CrewsSidebarItem } from "../crews/CrewsSidebarItem";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -239,7 +240,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
-  const [hiddenEntries] = useHiddenNavigationEntries();
+  const hiddenEntries = [...useHiddenNavigationEntries()[0], ...CREWS_HIDDEN_ENTRIES];
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);

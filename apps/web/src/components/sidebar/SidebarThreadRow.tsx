@@ -3,6 +3,8 @@ import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
+import { crewsRoleRow, CrewsSteerMark } from "../crews/CrewsRoleRow";
+import { useCrewsRole } from "../crews/crewsRoster";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
@@ -1075,6 +1077,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
+  const crewsRole = useCrewsRole(props.preview ? null : thread.title);
   const openPrLink = useOpenPrLink();
   const runningTerminalIds = useThreadRunningTerminalIds({
     environmentId: thread.environmentId,
@@ -1429,6 +1432,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       )}
       dir={textDirection(thread.title)}
     >
+      {crewsRole?.steer ? <CrewsSteerMark /> : null}
       {thread.title}
       {isRegeneratingTitle ? (
         <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
@@ -1872,6 +1876,57 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     reservesWrappedTitle: titleWraps && !titleGrows,
   })}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
+
+  if (crewsRole && !props.isActive && !isRenaming) {
+    return crewsRoleRow({
+      role: crewsRole,
+      variant,
+      item: {
+        "data-thread-item": threadKey,
+        "data-sidebar-section": props.section,
+        ...sortableRootProps,
+        ...fileDropHandlers,
+        className: cn(
+          sortable?.isDragging && "relative z-20",
+          props.followsGroupDrag && "z-20 bg-sidebar",
+          (props.dragInGroup ?? variant === "outline") && "ps-5",
+          variant === "outline" && "relative",
+        ),
+      },
+      rail: variant === "outline" && props.dragInGroup !== false,
+      lastInGroup: props.lastInGroup,
+      activeGroup: props.activeGroup,
+      surface: {
+        ref: rowRef,
+        "data-sidebar-row": threadKey,
+        "data-sidebar-parent": props.navigationParent,
+        "aria-label": accessibility.label,
+        "aria-current": accessibility.current,
+        "aria-busy": isRegeneratingTitle || undefined,
+        className: rowSurfaceClassName,
+        onClick: handleClick,
+        onPointerEnter: intentPrefetch.onPointerEnter,
+        onPointerLeave: intentPrefetch.onPointerLeave,
+        onPointerDown: intentPrefetch.onPointerDown,
+        onDoubleClick: handleDoubleClick,
+        onKeyDown: handleKeyDown,
+        onContextMenu: handleContextMenu,
+      },
+      card: detailsTooltip,
+      cardDisabled: sortable?.isDragging,
+      icon: projectFavicon,
+      receded: shouldRecede,
+      end:
+        dragDestination ??
+        (jumpHintLabel ? (
+          <JumpHintBadge label={jumpHintLabel} />
+        ) : topStatus ? (
+          <span className={topStatus.className}>
+            <TopStatusIcon icon={topStatus.icon} />
+          </span>
+        ) : null),
+    });
+  }
 
   if (variant !== "card") {
     const outline = variant === "outline";
