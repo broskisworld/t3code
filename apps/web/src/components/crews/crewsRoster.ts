@@ -82,8 +82,13 @@ function subscribe(listener: () => void) {
   };
 }
 
-export const storeCrewsRoster = (projects: CrewsProjects) =>
+/** Keeps the last good roster over an empty one, and skips an unchanged one: a write redraws rows. */
+export function storeCrewsRoster(projects: CrewsProjects) {
+  if (projects.length === 0) return;
+  const stored = readLocalStorageValue(STORAGE_KEY, NO_PROJECTS, Projects);
+  if (JSON.stringify(projects) === JSON.stringify(stored)) return;
   writeLocalStorageValue(STORAGE_KEY, projects, NO_PROJECTS, Projects);
+}
 
 /** The standing role a thread title names in the last roster the dashboard sent, or null. */
 export function useCrewsRole(title: string | null): CrewsRole | null {

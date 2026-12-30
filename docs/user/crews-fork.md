@@ -20,7 +20,15 @@ parent.postMessage(
 parent.postMessage({ source: "crews-dashboard", type: "open", project: "Acme", role: "lead" }, "*");
 ```
 
-The last roster is kept on this device. Its threads show in the sidebar as one short line with the role name and status icon, and in full while open. The steer role, `steer` unless named, has an asterisk. An empty `projects` list turns this off.
+The last roster is kept on this device. Its threads show in the sidebar as one short line with the role name and status icon, and in full while open. The steer role, `steer` unless named, has an asterisk.
+
+The app also reads the roster by itself at start and every five minutes, by loading the dashboard in a hidden frame until it posts one. If nothing is served, or `projects` is empty, the last roster stays. To turn the short lines off, send a project with no roles.
+
+## Pins follow a moved thread
+
+Continuing a thread on another machine makes a new, unpinned thread there and leaves the pin on the hidden old copy. This fork then pins the new thread and unpins the old one, once per move, however the move was started. Unpin the new thread and it stays unpinned.
+
+It works while the app is connected to both machines. A new thread that is already settled or snoozed waits, because pinning would bring it back. The server already carries the thread's group. It does not carry linked pull requests and issues, or the "don't auto-settle" choice.
 
 ## Use it
 
@@ -36,7 +44,7 @@ This rebases `jbosley/crews` onto the release tag of the installed app, builds, 
 
 **If you're an agent finishing a stopped run**, fix what the message names, commit (or `git rebase --continue`), and run the script again with the same tag. It continues from the rebased branch.
 
-- The fork's changes to upstream files are small: `SidebarChrome.tsx` (button and hidden entries), `SidebarThreadRow.tsx` (one early return for role threads and the steer mark), `mainAppLocation.ts`, `CommandPalette.tsx` and one import in `UsagePage.tsx`. They sit away from the ends of lists, where upstream adds its own. Everything else is in `components/crews/` and `routes/_chat.crews.tsx`.
+- The fork's changes to upstream files are small: `SidebarChrome.tsx` (button and hidden entries), `SidebarThreadRow.tsx` (one early return for role threads and the steer mark), `mainAppLocation.ts`, `CommandPalette.tsx`, one import in `UsagePage.tsx` and `CrewsBackground` in `routes/__root.tsx`. They sit away from the ends of lists, where upstream adds its own. Everything else is in `components/crews/` and `routes/_chat.crews.tsx`.
 - `crewsRoleRow` repeats the wrapper elements of the full row in `SidebarThreadRow.tsx`. If upstream adds a handler or attribute to that row, add it to the early return too.
 - `routeTree.gen.ts` is generated. The script keeps upstream's copy in the rebase, then commits the one the build writes.
 - From v0.1.18, `SidebarUpdatePill.browser.test.tsx` counts the buttons at the bottom of the sidebar. This fork removes three and adds one, so lower both counts by two (6 to 4, and 7 to 5).
